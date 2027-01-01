@@ -10,3 +10,5 @@ Do not build this before a release is requested.
       email shows which ban in the series it is.
 - [ ] install.sh: restart Traefik after the change of fail2ban.yml, and check
       that the new settings are really loaded.
+- [ ] Ban and unban emails in English: both templates, and the texts that the
+      code fills in (durations such as "1 uur" become "1 hour").
