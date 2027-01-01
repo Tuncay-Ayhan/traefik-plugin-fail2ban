@@ -72,10 +72,10 @@ func TestHTML_templateFile(t *testing.T) {
 	assert.Contains(t, render(), "Aanleiding van de blokkade", "missing file")
 
 	for content, want := range map[string]string{
-		"EEN {{.IP}}":  "EEN 192.0.2.10",
-		"TWEE {{.IP}}": "TWEE 192.0.2.10",
+		"ONE {{.IP}}":  "ONE 192.0.2.10",
+		"TWO {{.IP}}":  "TWO 192.0.2.10",
 		"{{.IP":        "Aanleiding van de blokkade",
-		"{{.Bestaat}}": "Aanleiding van de blokkade",
+		"{{.Missing}}": "Aanleiding van de blokkade",
 		"":             "Aanleiding van de blokkade",
 	} {
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))

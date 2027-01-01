@@ -1,34 +1,33 @@
 {{- /*
-  E-MAIL BIJ EEN BLOKKADE
+  EMAIL FOR A BAN
 
-  Je kunt dit bestand vrij aanpassen. De volgende e-mail gebruikt meteen de
-  nieuwe versie, Traefik hoeft niet opnieuw te starten. Staat er een fout in,
-  dan gebruikt de plugin een ingebouwde versie en meldt hij de fout in het
-  Traefik-log.
+  You can edit this file freely. The next email uses the new version at once,
+  Traefik does not need a restart. If the file has an error, the plugin uses a
+  built-in version and writes the error to the Traefik log.
 
-  Alles tussen dubbele accolades wordt ingevuld. Beschikbare velden:
+  Everything between double braces is filled in. Available fields:
 
-  .IP               het geblokkeerde IP-adres
-  .Date             tijdstip van de blokkade
-  .DurationText     duur van de blokkade, bijvoorbeeld "1 uur"
-  .Until            tijdstip waarop de blokkade afloopt
-  .Message          oorspronkelijke Engelse melding van de plugin
-  .HasDetails       waar als er requests zijn vastgelegd
-  .Attempts         aantal vastgelegde requests dat meetelde
-  .PluginCount      stand van de teller in de plugin
-  .CountDiffers     waar als die twee verschillen
-  .MaxRetry         ingesteld maximum
-  .FindtimeText     ingesteld tijdvenster, bijvoorbeeld "10 minuten"
-  .First .Last      tijdstip van de eerste en de laatste poging
-  .SpanText         tijd tussen die twee
-  .Websites         lijst met per website .Name en .Count
-  .Requests         requests die meetelden
-  .OtherRequests    mislukte requests die niet meetelden
-                    beide lijsten: .Date .Time .Website .Method .Endpoint .Status
-  .OmittedRequests  aantal oudere requests dat niet in .Requests staat
-  .OmittedOthers    aantal oudere requests dat niet in .OtherRequests staat
-  .Pattern          "scan", "login" of "unknown"
-  .KnownPaths       aantal requests naar bekende scannerdoelen
+  .IP               the banned IP address
+  .Date             time of the ban
+  .DurationText     duration of the ban, for example "1 uur"
+  .Until            time when the ban ends
+  .Message          original message of the plugin
+  .HasDetails       true if requests were recorded
+  .Attempts         number of recorded requests that counted
+  .PluginCount      counter of the plugin
+  .CountDiffers     true if those two differ
+  .MaxRetry         configured maximum
+  .FindtimeText     configured time window, for example "10 minuten"
+  .First .Last      time of the first and the last attempt
+  .SpanText         time between those two
+  .Websites         list with .Name and .Count for each website
+  .Requests         requests that counted
+  .OtherRequests    failed requests that did not count
+                    both lists: .Date .Time .Website .Method .Endpoint .Status
+  .OmittedRequests  number of older requests that are not in .Requests
+  .OmittedOthers    number of older requests that are not in .OtherRequests
+  .Pattern          "scan", "login" or "unknown"
+  .KnownPaths       number of requests for known scanner targets
 */ -}}
 <!DOCTYPE html>
 <html lang="nl">
@@ -37,9 +36,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IP-adres geblokkeerd</title>
 <style>
-/* Op een telefoon komt het endpoint onder de website te staan. */
+/* On a phone, the endpoint goes below the website. */
 @media (max-width: 520px) {
-  .vak { padding-left: 16px !important; padding-right: 16px !important; }
+  .box { padding-left: 16px !important; padding-right: 16px !important; }
   .label { width: 90px !important; }
   .website { display: block !important; border-bottom: 0 !important; padding-bottom: 0 !important; }
   .endpoint { display: block !important; padding-top: 2px !important; }
@@ -52,18 +51,18 @@
 <td align="center" style="padding:24px 8px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px;background-color:#ffffff;border:1px solid #d8dee6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1f2933;">
 
-<!-- Kop -->
+<!-- Header -->
 <tr>
-<td class="vak" style="padding:24px;background-color:#a61b1b;color:#ffffff;">
+<td class="box" style="padding:24px;background-color:#a61b1b;color:#ffffff;">
 <div style="font-size:14px;">Traefik Fail2Ban</div>
 <div style="font-size:24px;font-weight:bold;line-height:1.3;">{{.IP}} is geblokkeerd</div>
 <div style="font-size:14px;">{{.Date}}, voor {{.DurationText}}</div>
 </td>
 </tr>
 
-<!-- Samenvatting -->
+<!-- Summary -->
 <tr>
-<td class="vak" style="padding:24px 24px 8px 24px;">
+<td class="box" style="padding:24px 24px 8px 24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
 <tr>
 <td class="label" width="150" valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Blokkade loopt tot</td>
@@ -107,9 +106,9 @@
 
 {{- if .HasDetails}}
 
-<!-- Requests die meetelden -->
+<!-- Requests that counted -->
 <tr>
-<td class="vak" style="padding:16px 24px 8px 24px;">
+<td class="box" style="padding:16px 24px 8px 24px;">
 <div style="font-size:17px;font-weight:bold;">Aanleiding van de blokkade</div>
 <div style="color:#52606d;padding-bottom:8px;">Deze requests telden mee.{{if .OmittedRequests}} {{.OmittedRequests}} oudere staan hier niet bij.{{end}}</div>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
@@ -134,9 +133,9 @@
 
 {{- if .OtherRequests}}
 
-<!-- Requests die niet meetelden -->
+<!-- Requests that did not count -->
 <tr>
-<td class="vak" style="padding:16px 24px 8px 24px;">
+<td class="box" style="padding:16px 24px 8px 24px;">
 <div style="font-size:17px;font-weight:bold;">Ook opgevraagd</div>
 <div style="color:#52606d;padding-bottom:8px;">Deze requests mislukten ook, maar telden niet mee voor de blokkade.{{if .OmittedOthers}} {{.OmittedOthers}} oudere staan hier niet bij.{{end}}</div>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
@@ -161,9 +160,9 @@
 
 {{- if .HasDetails}}
 
-<!-- Conclusie -->
+<!-- Conclusion -->
 <tr>
-<td class="vak" style="padding:16px 24px 24px 24px;">
+<td class="box" style="padding:16px 24px 24px 24px;">
 <div style="font-size:17px;font-weight:bold;padding-bottom:4px;">Conclusie</div>
 {{- if eq .Pattern "scan"}}
 <div>Dit lijkt op een geautomatiseerde scan. {{if eq .KnownPaths 1}}1 request was{{else}}{{.KnownPaths}} requests waren{{end}} gericht op configuratie-, beheer- of back-upbestanden waar scanners vaak naar zoeken. Dit betekent niet dat er gegevens zijn buitgemaakt.</div>
