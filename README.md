@@ -36,7 +36,7 @@ of your `docker-compose.yml`.
 1. Get the source:
 
    ```sh
-   git clone https://github.com/Tuncay-Ayhan/fail2ban.git \
+   git clone https://github.com/Tuncay-Ayhan/traefik-plugin-fail2ban.git \
      plugins-local/src/github.com/tomMoulard/fail2ban
    ```
 
