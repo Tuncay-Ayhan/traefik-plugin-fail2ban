@@ -1,4 +1,129 @@
-# Fail2ban plugin for traefik
+# Fail2ban plugin for Traefik, with a detailed ban email
+
+This is a fork of [tomMoulard/fail2ban](https://github.com/tomMoulard/fail2ban),
+based on v0.11.1. It adds an HTML email that shows **why** an IP address was
+banned. The ban rules, the counting and the jail file are the same as in the
+original plugin.
+
+The changes are in the `ban-mail` branch. `main` is a copy of the original.
+
+## What this fork adds
+
+The email for a ban shows:
+
+- the IP address, the time, the duration and the end of the ban
+- the websites that were requested, with the number of requests for each
+- the requests that counted toward the ban: time, website, method, path and
+  status code
+- other failed requests, for example 404s, in a separate list
+- a short conclusion, from fixed rules: a scan, a repeated failed login, or no
+  known pattern
+
+Also:
+
+- You can edit the email in an HTML file. The next email uses your change,
+  without a restart. If the file has an error, the plugin uses the built-in
+  version and logs the error.
+- Websites and paths are escaped, because the visitor chooses them.
+- Query strings are not stored, because they can hold a token or a password.
+
+The emails are in Dutch for now. English emails are on the [to-do list](TODO.md).
+
+## Install
+
+Traefik loads this version as a local plugin. Run these commands in the folder
+of your `docker-compose.yml`.
+
+1. Get the source:
+
+   ```sh
+   git clone -b ban-mail https://github.com/Tuncay-Ayhan/fail2ban.git \
+     plugins-local/src/github.com/tomMoulard/fail2ban
+   ```
+
+   Keep the folder name `tomMoulard/fail2ban`: it must match the module name.
+
+2. Change `docker-compose.yml`. If you use the original plugin, remove its two
+   `--experimental.plugins.fail2ban` lines first.
+
+   ```yml
+   services:
+     traefik:
+       command:
+         - --experimental.localplugins.fail2ban.modulename=github.com/tomMoulard/fail2ban
+       volumes:
+         - ./plugins-local:/plugins-local:ro
+         - ./data:/data
+   ```
+
+3. Copy the email templates:
+
+   ```sh
+   mkdir -p data/fail2ban/templates
+   cp plugins-local/src/github.com/tomMoulard/fail2ban/templates/*.html data/fail2ban/templates/
+   ```
+
+4. Add the new settings to the email settings of your middleware:
+
+   ```yml
+   notifications:
+     email:
+       enabled: true
+       # server, port, username, password, from, to and subject: see below
+       timezone: "Europe/Amsterdam"
+       templateFiles:
+         ban: /data/fail2ban/templates/ban.html
+         unban: /data/fail2ban/templates/unban.html
+   ```
+
+5. Start Traefik again:
+
+   ```sh
+   docker compose up -d --force-recreate traefik
+   ```
+
+If Traefik cannot load a plugin, every router that uses it stops working. Check
+`docker logs traefik` for `Plugins are disabled` after the start.
+
+The [install](install) folder has a script that does these steps, with a test,
+a backup and a rollback. It is written for one specific folder layout, so read
+it before you use it.
+
+## New settings
+
+| Field | Default | Description |
+|---|---|---|
+| `email.timezone` | The time zone of Traefik | The time zone of the times in the email, for example `Europe/Amsterdam`. |
+| `email.templateFiles.ban` | The built-in template | The path of the HTML file for a ban. |
+| `email.templateFiles.unban` | The built-in template | The path of the HTML file for the end of a ban. |
+
+A template file comes before `email.templates`, and `email.templates` comes
+before the built-in HTML template. The top of
+[ban.html](templates/ban.html) lists all the fields that you can use.
+
+## Update
+
+```sh
+git -C plugins-local/src/github.com/tomMoulard/fail2ban pull
+docker compose restart traefik
+```
+
+Your own `ban.html` in the `data` folder does not change.
+
+## Tested with
+
+Traefik v3.6.25.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The original plugin is made by Tom Moulard.
+
+---
+
+The rest of this page is the documentation of the original plugin. It also
+applies to this fork.
+
+# Original documentation
 
 [![Build Status](https://github.com/tomMoulard/fail2ban/actions/workflows/main.yml/badge.svg)](https://github.com/tomMoulard/fail2ban/actions/workflows/main.yml)
 
@@ -456,6 +581,8 @@ testData:
 | `email.to` | | The recipient address. |
 | `email.subject` | | The subject, after `Fail2Ban Alert: `. |
 | `email.templates` | See [Templates](#templates) | The body of the email, in HTML. |
+| `email.timezone` | | See [New settings](#new-settings). |
+| `email.templateFiles` | | See [New settings](#new-settings). |
 
 How the plugin sends the notifications:
 
