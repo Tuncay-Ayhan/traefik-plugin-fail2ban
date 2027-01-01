@@ -84,9 +84,9 @@ of your `docker-compose.yml`.
 If Traefik cannot load a plugin, every router that uses it stops working. Check
 `docker logs traefik` for `Plugins are disabled` after the start.
 
-The [install](install) folder has a script that does these steps, with a test,
-a backup and a rollback. It is written for one specific folder layout, so read
-it before you use it.
+The [install](install/README.md) folder has a script that does these steps, with
+a test, a backup and a rollback. Its page also explains how to clean up, update
+and restore. The script is written for one folder layout, so read it first.
 
 ## New settings
 

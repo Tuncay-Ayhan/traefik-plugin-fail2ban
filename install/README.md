@@ -2,29 +2,66 @@
 
 Custom version of the Traefik plugin tomMoulard/fail2ban v0.11.1 (MIT license).
 
-## Package layout
+The script is written for one folder layout: `docker-compose.yml` in the Traefik
+folder, the middlewares `fail2ban-direct` and `fail2ban-cloudflare` in
+`dynamic/00_services/fail2ban.yml`, and the Traefik API on port 8088. It stops
+without a change if something is not what it expects.
 
-`install.sh` expects the plugin source next to it, in
-`plugins-local/src/github.com/tomMoulard/fail2ban`.
+Replace `/path/to/traefik` with your Traefik folder in all commands.
 
-## Usage
+## Install from GitHub
 
-Check only, changes nothing in the running Traefik:
+1. Get the plugin and put the scripts next to it:
 
-    bash install.sh check
+   ```sh
+   sudo git clone https://github.com/Tuncay-Ayhan/traefik-plugin-fail2ban.git \
+     fail2ban-github/plugins-local/src/github.com/tomMoulard/fail2ban
+   sudo cp fail2ban-github/plugins-local/src/github.com/tomMoulard/fail2ban/install/*.sh fail2ban-github/
+   ```
 
-Install or update, restarts Traefik once:
+2. Check. This changes nothing in the running Traefik:
 
-    bash install.sh
+   ```sh
+   sudo env TRAEFIK_DIR=/path/to/traefik bash fail2ban-github/install.sh check
+   ```
 
-Back to the setup from before the last installation, restarts Traefik once:
+3. Install, if the check ends with `CHECK PASSED`. This makes a backup and
+   restarts Traefik:
 
-    bash restore.sh
+   ```sh
+   sudo env TRAEFIK_DIR=/path/to/traefik bash fail2ban-github/install.sh
+   ```
 
-Set `TRAEFIK_DIR` if Traefik is not in `~/utils/docker/traefik`.
+   It must end with `DONE`. An email template that you changed stays as it is,
+   and the new one is placed next to it.
 
-The script also updates an installed version. It keeps an email template that
-you changed, and puts the new one next to it.
+## Clean up
+
+After the installation, keep the restore script and remove the download:
+
+```sh
+sudo cp fail2ban-github/restore.sh /path/to/traefik/backup-fail2ban/
+sudo rm -rf fail2ban-github
+```
+
+Keep these folders in the Traefik folder: `plugins-local` (the plugin), `data`
+(the email templates and the jail file) and `backup-fail2ban`.
+
+## Update
+
+```sh
+sudo git -C /path/to/traefik/plugins-local/src/github.com/tomMoulard/fail2ban pull
+sudo docker restart traefik
+```
+
+## Restore
+
+This restores the setup from before the last installation, and restarts
+Traefik:
+
+```sh
+sudo env TRAEFIK_DIR=/path/to/traefik bash /path/to/traefik/backup-fail2ban/restore.sh
+```
 
 ## Editing the email
 
