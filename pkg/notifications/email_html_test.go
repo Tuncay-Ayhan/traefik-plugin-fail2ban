@@ -44,9 +44,9 @@ func TestHTML_ban(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, want := range []string{
-		"01-01-2027 15:42:03", "01-01-2027 16:42:03", "1 uur", "10 minuten", "5 seconden",
-		"mail.example.com (1x)", "/.env", "/phpinfo.php", "404", "2 vastgelegd", "stond op 3",
-		"geautomatiseerde scan", "2 requests waren", "&lt;img src=x",
+		"01 Jan 2027 15:42:03", "01 Jan 2027 16:42:03", "1 hour", "10 minutes", "5 seconds",
+		"mail.example.com (1x)", "/.env", "/phpinfo.php", "404", "2 recorded", "was at 3",
+		"automated scan", "2 requests were", "&lt;img src=x",
 	} {
 		assert.Contains(t, body, want)
 	}
@@ -69,14 +69,14 @@ func TestHTML_templateFile(t *testing.T) {
 		return body
 	}
 
-	assert.Contains(t, render(), "Aanleiding van de blokkade", "missing file")
+	assert.Contains(t, render(), "Cause of the ban", "missing file")
 
 	for content, want := range map[string]string{
 		"ONE {{.IP}}":  "ONE 192.0.2.10",
 		"TWO {{.IP}}":  "TWO 192.0.2.10",
-		"{{.IP":        "Aanleiding van de blokkade",
-		"{{.Missing}}": "Aanleiding van de blokkade",
-		"":             "Aanleiding van de blokkade",
+		"{{.IP":        "Cause of the ban",
+		"{{.Missing}}": "Cause of the ban",
+		"":             "Cause of the ban",
 	} {
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 		assert.Contains(t, render(), want)
@@ -101,11 +101,11 @@ func TestHTML_noDetailsAndUnban(t *testing.T) {
 
 	body, err := n.render(BanEvent("192.0.2.10", "5 requests", time.Hour))
 	require.NoError(t, err)
-	assert.Contains(t, body, "geen losse requests vastgelegd")
+	assert.Contains(t, body, "No separate requests were recorded")
 
 	body, err = n.render(UnbanEvent("192.0.2.10", "bantime ended"))
 	require.NoError(t, err)
-	assert.Contains(t, body, "niet meer geblokkeerd")
+	assert.Contains(t, body, "no longer banned")
 }
 
 func TestFindPattern(t *testing.T) {
@@ -122,10 +122,10 @@ func TestDurationText(t *testing.T) {
 	t.Parallel()
 
 	for d, want := range map[time.Duration]string{
-		0:                                        "minder dan 1 seconde",
-		time.Minute:                              "1 minuut",
-		90 * time.Minute:                         "1 uur en 30 minuten",
-		49*time.Hour + time.Minute + time.Second: "2 dagen, 1 uur, 1 minuut en 1 seconde",
+		0:                                        "less than 1 second",
+		time.Minute:                              "1 minute",
+		90 * time.Minute:                         "1 hour and 30 minutes",
+		49*time.Hour + time.Minute + time.Second: "2 days, 1 hour, 1 minute and 1 second",
 	} {
 		assert.Equal(t, want, durationText(d))
 	}

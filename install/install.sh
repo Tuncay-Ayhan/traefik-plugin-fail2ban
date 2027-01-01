@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the custom Fail2Ban plugin in Traefik.
+# Installs the custom Fail2Ban plugin in Traefik, or updates it.
 #
 #   bash install.sh check   tests everything, changes nothing in the running Traefik
 #   bash install.sh         runs the same test and then installs
@@ -49,8 +49,10 @@ def stop(text):
 
 
 lines = open(compose_in, encoding="utf-8").read().splitlines(keepends=True)
-if any("localplugins.fail2ban" in r.lower() for r in lines):
-    stop("docker-compose.yml already has the local plugin")
+installed = any(
+    "--experimental.localplugins.fail2ban.modulename=" in r.lower() and not r.strip().startswith("#")
+    for r in lines
+)
 
 out, module, version, volume = [], 0, 0, 0
 for r in lines:
@@ -68,29 +70,33 @@ for r in lines:
             volume += 1
             indent = r[: len(r) - len(r.lstrip())]
             out.append(indent + "- ./plugins-local:/plugins-local:ro\n")
-if (module, version, volume) != (1, 1, 1):
+if installed:
+    if module or version or not any("./plugins-local:/plugins-local" in r for r in lines):
+        stop("docker-compose.yml has the local plugin, but is not what was expected")
+    out = lines
+elif (module, version, volume) != (1, 1, 1):
     stop(f"docker-compose.yml is not what was expected (module {module}, version {version}, volume {volume})")
 open(compose_out, "w", encoding="utf-8").write("".join(out))
 
 lines = open(yml_in, encoding="utf-8").read().splitlines(keepends=True)
-if any("templateFiles" in r for r in lines):
-    stop("fail2ban.yml already has templateFiles")
-out, count = [], 0
+add_template = not any("templateFiles" in r for r in lines)
+out, subjects = [], 0
 for r in lines:
     if r.strip() and not r.endswith("\n"):
         r += "\n"
     out.append(r)
+    i = r[: len(r) - len(r.lstrip())]
     if re.match(r"^\s*subject:\s*[\"']?Traefik Fail2Ban[\"']?\s*$", r):
-        count += 1
-        i = r[: len(r) - len(r.lstrip())]
-        out += [
-            f'{i}timezone: "Europe/Amsterdam"\n',
-            f"{i}templateFiles:\n",
-            f"{i}  ban: /data/fail2ban/templates/ban.html\n",
-            f"{i}  unban: /data/fail2ban/templates/unban.html\n",
-        ]
-if count != 2:
-    stop(f"fail2ban.yml has the subject Traefik Fail2Ban {count}x, expected: 2x")
+        subjects += 1
+        if add_template:
+            out += [
+                f'{i}timezone: "Europe/Amsterdam"\n',
+                f"{i}templateFiles:\n",
+                f"{i}  ban: /data/fail2ban/templates/ban.html\n",
+                f"{i}  unban: /data/fail2ban/templates/unban.html\n",
+            ]
+if subjects != 2:
+    stop(f"fail2ban.yml has the subject Traefik Fail2Ban {subjects}x, expected 2x")
 open(yml_out, "w", encoding="utf-8").write("".join(out))
 PY
 cp "$TMP/compose.new.yml" .compose-fail2ban-test.yml
@@ -179,9 +185,23 @@ if [ -e "plugins-local/src/$MODULE" ]; then
 fi
 sudo mkdir -p "plugins-local/src/$(dirname "$MODULE")" data/fail2ban/templates
 sudo cp -r "$SOURCE_DIR/plugins-local/src/$MODULE" "plugins-local/src/$(dirname "$MODULE")/"
+# The templates of v0.11.1-mail.1. A file that is still the same is replaced.
+OLD_TEMPLATES="a32540df67fbfb1c3a501b728d0853adeea4f3a323e22abca797f9fdd19e1163 b3a0718514fe4966f409f7f4ce4cb046e008784bee8936b4bb55f824dc5a90d4"
 for file in ban.html unban.html; do
   if sudo test -e "data/fail2ban/templates/$file"; then
-    echo "    $file already exists and stays as it is"
+    mkdir -p "$BACKUP/templates"
+    sudo cat "data/fail2ban/templates/$file" > "$BACKUP/templates/$file"
+    sum="$(sha256sum < "$BACKUP/templates/$file" | cut -d' ' -f1)"
+    case " $OLD_TEMPLATES " in
+      *" $sum "*)
+        echo "    $file is updated"
+        sudo cp "$SOURCE_DIR/plugins-local/src/$MODULE/templates/$file" "data/fail2ban/templates/$file"
+        ;;
+      *)
+        echo "    $file has your own changes and stays as it is, the new version is ${file%.html}.new.html"
+        sudo cp "$SOURCE_DIR/plugins-local/src/$MODULE/templates/$file" "data/fail2ban/templates/${file%.html}.new.html"
+        ;;
+    esac
   else
     sudo cp "$SOURCE_DIR/plugins-local/src/$MODULE/templates/$file" "data/fail2ban/templates/$file"
   fi
@@ -206,17 +226,32 @@ healthy() {
   return 1
 }
 
-echo "4/5 Restarting Traefik with the custom plugin (websites are down for a few seconds)"
+# Traefik does not always see a change in a subfolder of its dynamic folder, so
+# ask it which settings it really uses.
+loaded() {
+  local name settings
+  for name in fail2ban-direct fail2ban-cloudflare; do
+    settings="$(curl -fsS --max-time 5 "$API/api/http/middlewares/$name@file" || true)"
+    for setting in '"templateFiles"' '"timezone"'; do
+      case "$settings" in
+        *"$setting"*) ;;
+        *) echo "    $name does not use $setting" >&2; return 1 ;;
+      esac
+    done
+  done
+}
+
+echo "4/5 Restarting Traefik with the new plugin (websites are down for a few seconds)"
+sudo tee "$YML" < "$TMP/fail2ban.new.yml" >/dev/null
 sudo tee docker-compose.yml < "$TMP/compose.new.yml" >/dev/null
-sudo docker compose up -d traefik || rollback
+sudo docker compose up -d --force-recreate traefik || rollback
 healthy || rollback
 
-echo "5/5 Setting the HTML template"
-sudo tee "$YML" < "$TMP/fail2ban.new.yml" >/dev/null
-sleep 3
-healthy || rollback
+echo "5/5 Checking that Traefik uses the new settings"
+loaded || rollback
+echo "    The new settings are loaded"
 
 echo
 echo "DONE. Routers (errors, total): $(router_errors)"
 echo "Edit the email: $TRAEFIK/data/fail2ban/templates/ban.html"
-echo "Back to the original: bash $SOURCE_DIR/restore.sh"
+echo "Back to the previous setup: bash $SOURCE_DIR/restore.sh"

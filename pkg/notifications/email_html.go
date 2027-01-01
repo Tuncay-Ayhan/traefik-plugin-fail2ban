@@ -13,7 +13,7 @@ import (
 	"github.com/tomMoulard/fail2ban/pkg/logger"
 )
 
-const dateFormat = "02-01-2006 15:04:05"
+const dateFormat = "02 Jan 2006 15:04:05"
 
 // The values of emailView.Pattern.
 const (
@@ -341,26 +341,26 @@ func findPattern(counted []Request, known int) string {
 	return patternLogin
 }
 
-// durationText returns a duration in Dutch, for example "1 uur en 30 minuten".
+// durationText returns a duration in words, for example "1 hour and 30 minutes".
 func durationText(d time.Duration) string {
 	if d < time.Second {
-		return "minder dan 1 seconde"
+		return "less than 1 second"
 	}
 
 	seconds := int64(d / time.Second)
 
 	var parts []string
 
-	parts = appendUnit(parts, seconds/86400, "dag", "dagen")
-	parts = appendUnit(parts, seconds%86400/3600, "uur", "uur")
-	parts = appendUnit(parts, seconds%3600/60, "minuut", "minuten")
-	parts = appendUnit(parts, seconds%60, "seconde", "seconden")
+	parts = appendUnit(parts, seconds/86400, "day", "days")
+	parts = appendUnit(parts, seconds%86400/3600, "hour", "hours")
+	parts = appendUnit(parts, seconds%3600/60, "minute", "minutes")
+	parts = appendUnit(parts, seconds%60, "second", "seconds")
 
 	if len(parts) == 1 {
 		return parts[0]
 	}
 
-	return strings.Join(parts[:len(parts)-1], ", ") + " en " + parts[len(parts)-1]
+	return strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
 }
 
 func appendUnit(parts []string, n int64, one, many string) []string {

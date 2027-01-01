@@ -13,18 +13,18 @@ Check only, changes nothing in the running Traefik:
 
     bash install.sh check
 
-Install, restarts Traefik once:
+Install or update, restarts Traefik once:
 
     bash install.sh
 
-Back to the original, restarts Traefik once:
+Back to the setup from before the last installation, restarts Traefik once:
 
     bash restore.sh
 
 Set `TRAEFIK_DIR` if Traefik is not in `~/utils/docker/traefik`.
 
-Known issue: Traefik can miss the change of fail2ban.yml in the last step.
-Run `sudo docker restart traefik` after the installation.
+The script also updates an installed version. It keeps an email template that
+you changed, and puts the new one next to it.
 
 ## Editing the email
 

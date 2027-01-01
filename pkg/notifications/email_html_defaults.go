@@ -15,7 +15,7 @@ const DefaultHTMLBanTemplate = `{{- /*
 
   .IP               the banned IP address
   .Date             time of the ban
-  .DurationText     duration of the ban, for example "1 uur"
+  .DurationText     duration of the ban, for example "1 hour"
   .Until            time when the ban ends
   .Message          original message of the plugin
   .HasDetails       true if requests were recorded
@@ -23,7 +23,7 @@ const DefaultHTMLBanTemplate = `{{- /*
   .PluginCount      counter of the plugin
   .CountDiffers     true if those two differ
   .MaxRetry         configured maximum
-  .FindtimeText     configured time window, for example "10 minuten"
+  .FindtimeText     configured time window, for example "10 minutes"
   .First .Last      time of the first and the last attempt
   .SpanText         time between those two
   .Websites         list with .Name and .Count for each website
@@ -36,11 +36,11 @@ const DefaultHTMLBanTemplate = `{{- /*
   .KnownPaths       number of requests for known scanner targets
 */ -}}
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IP-adres geblokkeerd</title>
+<title>IP address banned</title>
 <style>
 /* On a phone, the endpoint goes below the website. */
 @media (max-width: 520px) {
@@ -61,8 +61,8 @@ const DefaultHTMLBanTemplate = `{{- /*
 <tr>
 <td class="box" style="padding:24px;background-color:#a61b1b;color:#ffffff;">
 <div style="font-size:14px;">Traefik Fail2Ban</div>
-<div style="font-size:24px;font-weight:bold;line-height:1.3;">{{.IP}} is geblokkeerd</div>
-<div style="font-size:14px;">{{.Date}}, voor {{.DurationText}}</div>
+<div style="font-size:24px;font-weight:bold;line-height:1.3;">{{.IP}} is banned</div>
+<div style="font-size:14px;">{{.Date}}, for {{.DurationText}}</div>
 </td>
 </tr>
 
@@ -71,22 +71,22 @@ const DefaultHTMLBanTemplate = `{{- /*
 <td class="box" style="padding:24px 24px 8px 24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
 <tr>
-<td class="label" width="150" valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Blokkade loopt tot</td>
+<td class="label" width="150" valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Ban ends</td>
 <td valign="top" style="padding:6px 0;font-weight:bold;">{{.Until}}</td>
 </tr>
 {{- if .HasDetails}}
 <tr>
-<td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Reden</td>
-<td valign="top" style="padding:6px 0;">Het maximum van {{.MaxRetry}} geweigerde requests binnen {{.FindtimeText}} is bereikt.</td>
+<td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Reason</td>
+<td valign="top" style="padding:6px 0;">The limit of {{.MaxRetry}} refused requests in {{.FindtimeText}} was reached.</td>
 </tr>
 <tr>
-<td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Pogingen</td>
+<td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Attempts</td>
 <td valign="top" style="padding:6px 0;">{{.Attempts}}
-{{- if .CountDiffers}} vastgelegd. De teller van de plugin stond op {{.PluginCount}}, omdat na een eerdere blokkade het eerste bezoek al meetelt.{{end}}</td>
+{{- if .CountDiffers}} recorded. The counter of the plugin was at {{.PluginCount}}, because the first visit after an earlier ban also counts.{{end}}</td>
 </tr>
 <tr>
-<td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Periode</td>
-<td valign="top" style="padding:6px 0;">{{.First}} tot {{.Last}} ({{.SpanText}})</td>
+<td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Period</td>
+<td valign="top" style="padding:6px 0;">{{.First}} to {{.Last}} ({{.SpanText}})</td>
 </tr>
 <tr>
 <td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Websites</td>
@@ -98,12 +98,12 @@ const DefaultHTMLBanTemplate = `{{- /*
 </tr>
 {{- else}}
 <tr>
-<td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Reden</td>
+<td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Reason</td>
 <td valign="top" style="padding:6px 0;">{{.Message}}</td>
 </tr>
 <tr>
 <td valign="top" style="padding:6px 12px 6px 0;color:#52606d;">Requests</td>
-<td valign="top" style="padding:6px 0;">Van deze blokkade zijn geen losse requests vastgelegd.</td>
+<td valign="top" style="padding:6px 0;">No separate requests were recorded for this ban.</td>
 </tr>
 {{- end}}
 </table>
@@ -115,11 +115,11 @@ const DefaultHTMLBanTemplate = `{{- /*
 <!-- Requests that counted -->
 <tr>
 <td class="box" style="padding:16px 24px 8px 24px;">
-<div style="font-size:17px;font-weight:bold;">Aanleiding van de blokkade</div>
-<div style="color:#52606d;padding-bottom:8px;">Deze requests telden mee.{{if .OmittedRequests}} {{.OmittedRequests}} oudere staan hier niet bij.{{end}}</div>
+<div style="font-size:17px;font-weight:bold;">Cause of the ban</div>
+<div style="color:#52606d;padding-bottom:8px;">These requests counted.{{if .OmittedRequests}} {{.OmittedRequests}} older ones are not in this list.{{end}}</div>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
 <tr style="background-color:#eef1f5;">
-<th align="left" style="padding:8px;">Tijd</th>
+<th align="left" style="padding:8px;">Time</th>
 <th class="website" align="left" style="padding:8px;">Website</th>
 <th class="endpoint" align="left" style="padding:8px;">Endpoint</th>
 <th align="right" style="padding:8px;">HTTP</th>
@@ -142,11 +142,11 @@ const DefaultHTMLBanTemplate = `{{- /*
 <!-- Requests that did not count -->
 <tr>
 <td class="box" style="padding:16px 24px 8px 24px;">
-<div style="font-size:17px;font-weight:bold;">Ook opgevraagd</div>
-<div style="color:#52606d;padding-bottom:8px;">Deze requests mislukten ook, maar telden niet mee voor de blokkade.{{if .OmittedOthers}} {{.OmittedOthers}} oudere staan hier niet bij.{{end}}</div>
+<div style="font-size:17px;font-weight:bold;">Also requested</div>
+<div style="color:#52606d;padding-bottom:8px;">These requests also failed, but did not count toward the ban.{{if .OmittedOthers}} {{.OmittedOthers}} older ones are not in this list.{{end}}</div>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
 <tr style="background-color:#eef1f5;">
-<th align="left" style="padding:8px;">Tijd</th>
+<th align="left" style="padding:8px;">Time</th>
 <th class="website" align="left" style="padding:8px;">Website</th>
 <th class="endpoint" align="left" style="padding:8px;">Endpoint</th>
 <th align="right" style="padding:8px;">HTTP</th>
@@ -169,13 +169,13 @@ const DefaultHTMLBanTemplate = `{{- /*
 <!-- Conclusion -->
 <tr>
 <td class="box" style="padding:16px 24px 24px 24px;">
-<div style="font-size:17px;font-weight:bold;padding-bottom:4px;">Conclusie</div>
+<div style="font-size:17px;font-weight:bold;padding-bottom:4px;">Conclusion</div>
 {{- if eq .Pattern "scan"}}
-<div>Dit lijkt op een geautomatiseerde scan. {{if eq .KnownPaths 1}}1 request was{{else}}{{.KnownPaths}} requests waren{{end}} gericht op configuratie-, beheer- of back-upbestanden waar scanners vaak naar zoeken. Dit betekent niet dat er gegevens zijn buitgemaakt.</div>
+<div>This looks like an automated scan. {{if eq .KnownPaths 1}}1 request was{{else}}{{.KnownPaths}} requests were{{end}} for configuration, admin or backup files that scanners often look for. This does not mean that any data was taken.</div>
 {{- else if eq .Pattern "login"}}
-<div>Steeds hetzelfde endpoint werd geweigerd. Dat past bij herhaald mislukt aanmelden, door een aanvaller of door een gebruiker of app met een verkeerd wachtwoord.</div>
+<div>The same endpoint was refused each time. That fits repeated failed logins, by an attacker or by a user or app with a wrong password.</div>
 {{- else}}
-<div>Er is geen herkenbaar patroon gevonden. Het kan een aanvaller zijn, maar ook een app of browser met een verlopen sessie. Bekijk de endpoints hierboven.</div>
+<div>No known pattern was found. It can be an attacker, but also an app or browser with an expired session. Check the endpoints above.</div>
 {{- end}}
 </td>
 </tr>
@@ -201,11 +201,11 @@ const DefaultHTMLUnbanTemplate = `{{- /*
   .Message  original message of the plugin
 */ -}}
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blokkade afgelopen</title>
+<title>Ban ended</title>
 </head>
 <body style="margin:0;padding:0;background-color:#eef1f5;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#eef1f5;">
@@ -215,12 +215,12 @@ const DefaultHTMLUnbanTemplate = `{{- /*
 <tr>
 <td style="padding:24px;background-color:#1f6f43;color:#ffffff;">
 <div style="font-size:14px;">Traefik Fail2Ban</div>
-<div style="font-size:24px;font-weight:bold;line-height:1.3;">{{.IP}} is niet meer geblokkeerd</div>
+<div style="font-size:24px;font-weight:bold;line-height:1.3;">{{.IP}} is no longer banned</div>
 <div style="font-size:14px;">{{.Date}}</div>
 </td>
 </tr>
 <tr>
-<td style="padding:24px;">De blokkade is afgelopen. Dit IP-adres heeft weer toegang tot je websites. Bij nieuwe geweigerde requests begint de telling opnieuw.</td>
+<td style="padding:24px;">The ban has ended. This IP address can use your websites again. New refused requests are counted from the start.</td>
 </tr>
 </table>
 </td>

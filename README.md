@@ -2,10 +2,11 @@
 
 This is a fork of [tomMoulard/fail2ban](https://github.com/tomMoulard/fail2ban),
 based on v0.11.1. It adds an HTML email that shows **why** an IP address was
-banned. The ban rules, the counting and the jail file are the same as in the
-original plugin.
+banned. It bans the same requests, for the same time, as the original plugin.
 
-The changes are in the `ban-mail` branch. `main` is a copy of the original.
+See the [changelog](CHANGELOG.md) for the versions.
+
+<img src=".assets/ban-email.png" alt="Example of the ban email" width="560">
 
 ## What this fork adds
 
@@ -27,8 +28,6 @@ Also:
 - Websites and paths are escaped, because the visitor chooses them.
 - Query strings are not stored, because they can hold a token or a password.
 
-The emails are in Dutch for now. English emails are on the [to-do list](TODO.md).
-
 ## Install
 
 Traefik loads this version as a local plugin. Run these commands in the folder
@@ -37,7 +36,7 @@ of your `docker-compose.yml`.
 1. Get the source:
 
    ```sh
-   git clone -b ban-mail https://github.com/Tuncay-Ayhan/fail2ban.git \
+   git clone https://github.com/Tuncay-Ayhan/fail2ban.git \
      plugins-local/src/github.com/tomMoulard/fail2ban
    ```
 
