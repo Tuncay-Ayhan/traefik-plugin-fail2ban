@@ -109,7 +109,15 @@ func (s *Service) Notify(event Event) {
 // when bantime ends. It never blocks, so the jail can call it with its lock
 // held.
 func (s *Service) Ban(remoteIP, reason string, bantime time.Duration) {
-	s.Notify(BanEvent(remoteIP, reason, bantime))
+	s.BanWithDetails(remoteIP, reason, bantime, nil)
+}
+
+// BanWithDetails does the same as Ban, and adds the requests behind the ban to
+// the event.
+func (s *Service) BanWithDetails(remoteIP, reason string, bantime time.Duration, details *BanDetails) {
+	event := BanEvent(remoteIP, reason, bantime)
+	event.Details = details
+	s.Notify(event)
 
 	if !s.allowedTypes[EventTypeUnban] {
 		return

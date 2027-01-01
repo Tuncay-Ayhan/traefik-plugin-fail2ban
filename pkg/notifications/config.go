@@ -32,6 +32,21 @@ type EmailConfig struct {
 	To        string         `yaml:"to"`
 	Subject   string         `yaml:"subject"`
 	Templates TemplateConfig `yaml:"templates"`
+
+	// TemplateFiles holds the paths of HTML templates. The plugin reads a file
+	// for each email, so a change needs no restart.
+	TemplateFiles TemplateFilesConfig `yaml:"templateFiles"`
+
+	// Timezone is the IANA name of the time zone of the times in the HTML
+	// emails, for example Europe/Amsterdam. When empty, the time zone of the
+	// Traefik process is used.
+	Timezone string `yaml:"timezone"`
+}
+
+// TemplateFilesConfig holds the paths of the HTML templates of the emails.
+type TemplateFilesConfig struct {
+	Ban   string `yaml:"ban"`
+	Unban string `yaml:"unban"`
 }
 
 type DiscordConfig struct {

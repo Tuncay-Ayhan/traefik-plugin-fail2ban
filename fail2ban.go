@@ -243,11 +243,13 @@ func New(ctx context.Context, next http.Handler, config *Config, _ string) (http
 
 	f2b.SetBanNotifier(func(remoteIP, reason string, bantime time.Duration) {
 		log.Ban(remoteIP, reason, bantime)
-
-		if notifier != nil {
-			notifier.Ban(remoteIP, reason, bantime)
-		}
 	})
+
+	if notifier != nil {
+		f2b.SetBanReporter(func(ban fail2ban.Ban) {
+			notifier.BanWithDetails(ban.RemoteIP, ban.Reason, ban.Bantime, newBanDetails(ban))
+		})
+	}
 
 	c := chain.New(
 		next,
@@ -270,6 +272,35 @@ func New(ctx context.Context, next http.Handler, config *Config, _ string) (http
 	}
 
 	return c, nil
+}
+
+// newBanDetails converts a ban of the jail to the details of a notification.
+func newBanDetails(ban fail2ban.Ban) *notifications.BanDetails {
+	return &notifications.BanDetails{
+		Count:          ban.Count,
+		MaxRetry:       ban.MaxRetry,
+		Findtime:       ban.Findtime,
+		Counted:        newRequests(ban.Counted),
+		Others:         newRequests(ban.Others),
+		CountedOmitted: ban.CountedOmitted,
+		OthersOmitted:  ban.OthersOmitted,
+	}
+}
+
+func newRequests(requests []fail2ban.Request) []notifications.Request {
+	out := make([]notifications.Request, 0, len(requests))
+
+	for _, r := range requests {
+		out = append(out, notifications.Request{
+			Time:   r.Time,
+			Host:   r.Host,
+			Method: r.Method,
+			Path:   r.Path,
+			Status: r.Status,
+		})
+	}
+
+	return out
 }
 
 // newLogger returns the logger of a middleware. An unknown level does not

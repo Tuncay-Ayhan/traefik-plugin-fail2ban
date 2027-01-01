@@ -20,6 +20,11 @@ type Jail struct {
 
 	IPs  map[string]ipchecking.IPViewed
 	MuIP sync.Mutex
+
+	// histories holds the failed requests of the IPs that are not in jail.
+	// MuIP protects it.
+	histories map[string]*history
+	sweptAt   time.Time
 }
 
 // NewJail creates an empty Jail.
@@ -66,6 +71,7 @@ type Fail2Ban struct {
 	rules       rules.RulesTransformed
 	allowList   ipchecking.NetIPs
 	banNotifier BanNotifier
+	banReporter BanReporter
 }
 
 // New creates a new Fail2Ban with its own Jail.
@@ -93,6 +99,16 @@ func (u *Fail2Ban) SetBanNotifier(n BanNotifier) {
 // ShouldAllow check if the request should be allowed.
 // Called when a request was DENIED - increments the denied counter.
 func (u *Fail2Ban) ShouldAllow(remoteIP string) bool {
+	return u.shouldAllow(remoteIP, nil)
+}
+
+// ShouldAllowRequest does the same as ShouldAllow, and keeps req to show it in
+// the report of a ban.
+func (u *Fail2Ban) ShouldAllowRequest(remoteIP string, req Request) bool {
+	return u.shouldAllow(remoteIP, &req)
+}
+
+func (u *Fail2Ban) shouldAllow(remoteIP string, req *Request) bool {
 	if u.allowList != nil && u.allowList.Contains(remoteIP) {
 		return true
 	}
@@ -107,6 +123,8 @@ func (u *Fail2Ban) ShouldAllow(remoteIP string) bool {
 			Viewed: utime.Now(),
 			Count:  1,
 		}
+		u.restartCounted(remoteIP)
+		u.addCounted(remoteIP, req, u.rules.Findtime)
 
 		return true
 	}
@@ -127,11 +145,15 @@ func (u *Fail2Ban) ShouldAllow(remoteIP string) bool {
 			Count:  1,
 			Denied: false,
 		}
+		u.restartCounted(remoteIP)
+		u.addCounted(remoteIP, req, u.rules.Findtime)
 
 		return true
 	}
 
 	if utime.Now().Before(ip.Viewed.Add(u.rules.Findtime)) {
+		u.addCounted(remoteIP, req, u.rules.Findtime)
+
 		if ip.Count+1 >= u.rules.MaxRetry {
 			now := utime.Now()
 			u.IPs[remoteIP] = ipchecking.IPViewed{
@@ -141,11 +163,13 @@ func (u *Fail2Ban) ShouldAllow(remoteIP string) bool {
 			}
 			u.NotifyBan(remoteIP, now)
 
+			reason := fmt.Sprintf("%d requests in %s, maxretry is %d", ip.Count+1, u.rules.Findtime, u.rules.MaxRetry)
+
 			if u.banNotifier != nil {
-				u.banNotifier(remoteIP,
-					fmt.Sprintf("%d requests in %s, maxretry is %d", ip.Count+1, u.rules.Findtime, u.rules.MaxRetry),
-					u.rules.Bantime)
+				u.banNotifier(remoteIP, reason, u.rules.Bantime)
 			}
+
+			u.report(remoteIP, reason, now, ip.Count+1)
 
 			return false
 		}
@@ -164,6 +188,8 @@ func (u *Fail2Ban) ShouldAllow(remoteIP string) bool {
 		Count:  1,
 		Denied: false,
 	}
+	u.restartCounted(remoteIP)
+	u.addCounted(remoteIP, req, u.rules.Findtime)
 
 	return true
 }
@@ -204,6 +230,8 @@ func (u *Fail2Ban) IsNotBanned(remoteIP string) bool {
 			Count:  1,
 			Denied: false,
 		}
+		// A ban from the jail file leaves the history as it was.
+		u.restartCounted(remoteIP)
 
 		return true
 	}

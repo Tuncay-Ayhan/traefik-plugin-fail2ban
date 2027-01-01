@@ -37,6 +37,7 @@ type EmailNotifier struct {
 	client    mailer
 	clientMux sync.Mutex
 	templates *TemplateHandler
+	html      *htmlTemplates
 }
 
 func NewEmailNotifier(cfg EmailConfig, templates *TemplateHandler) *EmailNotifier {
@@ -49,6 +50,7 @@ func NewEmailNotifier(cfg EmailConfig, templates *TemplateHandler) *EmailNotifie
 		to:        cfg.To,
 		subject:   cfg.Subject,
 		templates: templates,
+		html:      newHTMLTemplates(cfg),
 	}
 
 	return n
@@ -61,9 +63,15 @@ func (e *EmailNotifier) Send(ctx context.Context, event Event) error {
 		return fmt.Errorf("failed to ensure SMTP connection: %w", err)
 	}
 
-	tmpl, err := e.templates.RenderTemplate(event)
+	body, err := e.render(event)
 	if err != nil {
 		return fmt.Errorf("failed to render email template: %w", err)
+	}
+
+	// An SMTP line holds at most 998 bytes, and a template can have longer lines.
+	encoded, err := quotedPrintable(body)
+	if err != nil {
+		return fmt.Errorf("failed to encode email: %w", err)
 	}
 
 	message := []byte(fmt.Sprintf("To: %s\r\n"+
@@ -71,8 +79,9 @@ func (e *EmailNotifier) Send(ctx context.Context, event Event) error {
 		"Subject: Fail2Ban Alert: %s\r\n"+
 		"MIME-Version: 1.0\r\n"+
 		"Content-Type: text/html; charset=UTF-8\r\n"+
+		"Content-Transfer-Encoding: quoted-printable\r\n"+
 		"\r\n"+
-		"%s\r\n", e.to, e.from, e.subject, tmpl))
+		"%s\r\n", e.to, e.from, e.subject, encoded))
 
 	e.clientMux.Lock()
 	defer e.clientMux.Unlock()
@@ -103,6 +112,17 @@ func (e *EmailNotifier) Send(ctx context.Context, event Event) error {
 	}
 
 	return nil
+}
+
+// render returns the HTML body of the email. A text template in the
+// configuration comes before the built-in HTML template, and a template file
+// comes before both.
+func (e *EmailNotifier) render(event Event) (string, error) {
+	if e.html == nil || !e.html.handles(event.Type) {
+		return e.templates.RenderTemplate(event)
+	}
+
+	return e.html.render(event)
 }
 
 func (e *EmailNotifier) ensureConnected(ctx context.Context) error {

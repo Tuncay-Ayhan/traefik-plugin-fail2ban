@@ -9,6 +9,7 @@ import (
 	"github.com/tomMoulard/fail2ban/pkg/data"
 	"github.com/tomMoulard/fail2ban/pkg/fail2ban"
 	"github.com/tomMoulard/fail2ban/pkg/logger"
+	utime "github.com/tomMoulard/fail2ban/pkg/utils/time"
 )
 
 type status struct {
@@ -40,10 +41,18 @@ func (s *status) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Read these before the next handler runs: it can rewrite the request, as
+	// the stripPrefix middleware does.
+	at, host, method, path := utime.Now(), r.Host, r.Method, r.URL.Path
+
 	catcher := newCodeCatcher(w, s.codeRanges)
 	s.next.ServeHTTP(catcher, r)
 
 	if !catcher.isFilteredCode() {
+		if catcher.getCode() >= http.StatusBadRequest {
+			s.f2b.NoteUncounted(data.RemoteIP, fail2ban.NewRequest(at, host, method, path, catcher.getCode()))
+		}
+
 		// The catcher already forwarded the headers and the status code if the
 		// backend wrote anything. Otherwise, this sends them now. Never fold the
 		// header values: Set-Cookie must stay one field per cookie (RFC 6265).
@@ -52,7 +61,8 @@ func (s *status) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	catcher.allowedRequest = s.f2b.ShouldAllow(data.RemoteIP)
+	catcher.allowedRequest = s.f2b.ShouldAllowRequest(data.RemoteIP,
+		fail2ban.NewRequest(at, host, method, path, catcher.getCode()))
 	if !catcher.allowedRequest {
 		if s.enableBlockLogs {
 			s.log.Debug("Plugin: FailToBan: IP blocked",
